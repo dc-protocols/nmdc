@@ -741,6 +741,8 @@ The brackets (<) and (>) should consequentially not be taken literally.
 
 The port for the hub only needs to specified if its listening port is not the default 411.
 
+Note: A client connected to the hub through a SOCKS5 proxy may not know the hub IP. DC++ then sends either a wrong IP or leaks the lookup: with name resolution through the proxy, it takes the address from the proxy's answer to CONNECT, which is the proxy's own outgoing address and not the hub's; without it, the client looks up the hub name itself, outside the proxy, so the DNS server sees the user's real IP. FearDC lets the proxy look up the name and sends the hub address as the user gave it, host name and port, for example (hub.example.com:411). So *_hub_ip* can be a host name, and a client should match it against the address it uses for its own hub connection, not only against the hub IP.
+
 On UNIX, the path delimiter (/) must be converted to (\) for compatibility.
 
 Implementations should send a maximum of 5 search results to passive users and 10 search results to active users.
