@@ -1,8 +1,8 @@
 = NMDC Protocol
 :author: Aleksandr Zenkov
 :email: webmaster@feardc.net
-:revdate: 2026-00-00
-:revnumber: 1.6-dev
+:revdate: 2026-12-13
+:revnumber: 1.6
 :lang: en
 
 == Abstract
@@ -56,7 +56,7 @@ and older versions can be downloaded from https://github.com/dc-protocols/nmdc/b
 * Added CCPM extension
 * Added Avatar extension
 * $OpList and $BotList can list single nicks
-* Search flag _is_max_size can be "T" when size is not restricted
+* Search flag *_is_max_size* can be "T" when size is not restricted
 
 === Version 1.5
 
@@ -140,7 +140,7 @@ Fredrik Ullner <ullner@gmail.com>
 * The hub should validate that the client sending the message is actually the correct user
 * This document does not mainly use (<) and (>) brackets for illustration purposes; any occurrence should be taken literally, unless otherwise noted
 * This document use ([) and (]) square brackets for optional data; any literal occurrence will be noted as such
-* State is *Handshake* when handshake is in progress. State is *Connected* when handshake is completed. State can also be *Both*. Commands that apply to specific state can't be exchanged in different state, except *Both*.
+* State is *Handshake* when handshake is in progress. State is *Connected* when handshake is completed. State can also be *Both*, or *Unknown* when it is not known. Commands that apply to specific state can't be exchanged in different state, except *Both*.
 
 There are different types of routed messages:
 
@@ -293,6 +293,8 @@ See the link:NMDC_SCHEME.txt[NMDC_SCHEME.txt] following this document.
 
 Contexts: Client -> Hub -> Client, Hub -> Client
 
+State: Connected, Both for Hub -> Client
+
 Will send a public chat *_message* by *_nick*.
 The hub should broadcast the message to all clients including the sender.
 
@@ -315,6 +317,8 @@ Example:
 
 Contexts: Client -> Hub -> Client, Hub -> Client
 
+State: Connected, Both for Hub -> Client
+
 Will send a private message from one user to another user.
 The same rules as a basic chat message apply.
 
@@ -333,6 +337,8 @@ Example:
 ====
 
 Contexts: Client -> Hub -> Client
+
+State: Connected
 
 Request that *_remote_nick* connect to the sending user for an active TCP connection for file transfers.
 Clients sending this must allow incoming TCP connections.
@@ -366,6 +372,8 @@ Example:
 
 Contexts: Client -> Hub -> Client
 
+State: Connected
+
 Request that the *_remote_nick* send a *$ConnectToMe* back to *_sender_nick*.
 Clients sending do not allow incoming TCP connections whereas the remote user does (or should).
 
@@ -381,6 +389,10 @@ Example:
  $Ping _sender_ip:_sender_port|
 ====
 
+Contexts: Unknown
+
+State: Unknown
+
 *_sender_ip* is the IP address of the remote client.
 *_sender_port* is the port of the remote client that is being listened to.
 
@@ -392,6 +404,8 @@ Example:
 
 Contexts: Hub -> Client
 
+State: Handshake
+
 Request that the client send a password that correspond to a user account matched by the user's nick name.
 
 ==== $MyPass
@@ -401,6 +415,8 @@ Request that the client send a password that correspond to a user account matche
 ====
 
 Contexts: Client -> Hub
+
+State: Handshake
 
 Providing the password in plain text to the hub after a request.
 Implementations should be aware of potential pipe and dollar signs in the password.
@@ -418,6 +434,8 @@ Example:
 ====
 
 Contexts: Hub -> Client
+
+State: Handshake
 
 Sent to users who successfully log in.
 Note that the message should only be sent to operators.
@@ -438,6 +456,8 @@ Example:
 
 Contexts: Client -> Client
 
+State: Connected
+
 *_file* is the remote location including path of the file.
 *_offset* is the byte offset to start at for resuming files.
 
@@ -455,6 +475,8 @@ Example:
 
 Contexts: Client -> Client
 
+State: Connected
+
 This is used as a way to specify that the file should be sent.
 The uploader should proceed to stream the amount of bytes requested previously.
 
@@ -466,6 +488,8 @@ The uploader should proceed to stream the amount of bytes requested previously.
 
 Contexts: Client -> Client
 
+State: Connected
+
 This command is used as a way to provide the size of the file requested.
 
 ==== $GetListLen
@@ -475,6 +499,8 @@ This command is used as a way to provide the size of the file requested.
 ====
 
 Contexts: Client -> Client
+
+State: Connected
 
 Get file list size.
 
@@ -486,6 +512,8 @@ Get file list size.
 
 Contexts: Client -> Client
 
+State: Connected
+
 This command is used as a way to provide the size of the file list of the client.
 
 ==== $Direction
@@ -495,6 +523,8 @@ This command is used as a way to provide the size of the file list of the client
 ====
 
 Contexts: Client -> Client
+
+State: Handshake
 
 This command is used as a way to decide which party should be allowed to download.
 
@@ -533,6 +563,8 @@ A suggested patch involve "cheating"; client B will use a high random number aft
 
 Contexts: Client -> Client
 
+State: Connected
+
 This command is used as way to indicate that the transfer of a file should be cancelled prematurely.
 
 This command is sent by the downloader.
@@ -550,6 +582,8 @@ Note: There is no pipe (|) at the end of this command.
 ====
 
 Contexts: Client -> Client
+
+State: Connected
 
 This command is used as way to indicate that the transfer of a file was cancelled prematurely.
 
@@ -569,6 +603,8 @@ Note: There is no pipe (|) at the end of this command.
 
 Contexts: Hub -> Client
 
+State: Handshake
+
 Indicates that the supplied password is invalid.
 The client shall be immediately disconnected after this message is sent.
 
@@ -580,6 +616,8 @@ The client shall be immediately disconnected after this message is sent.
 
 Contexts: Hub -> Client
 
+State: Handshake
+
 Indicates that the hub has reached its maximum amount of users and will not accept additional users.
 
 ==== $ValidateDenide
@@ -589,6 +627,8 @@ Indicates that the hub has reached its maximum amount of users and will not acce
 ====
 
 Contexts: Hub -> Client
+
+State: Handshake
 
 The requested nick name is already taken by or is reserved for another user.
 The spelling of this command is not a mistake.
@@ -607,6 +647,8 @@ Example:
 
 Contexts: Client -> Client
 
+State: Connected
+
 Sent by a client to another when there are no more slots available upon request of files.
 
 See the *QP* extension for an extended *$MaxedOut*.
@@ -619,6 +661,8 @@ See the *QP* extension for an extended *$MaxedOut*.
 
 Contexts: Client -> Hub, Client -> Hub -> Client, Client -> Client, Hub -> Client
 
+State: Connected
+
 General purpose fail command.
 Implementations may use this command to signify files that are not available.
 *$Failed* is usually sent in response to a *GetZBlock*, *UGetBlock* and *UGetZBlock*.
@@ -630,6 +674,8 @@ Implementations may use this command to signify files that are not available.
 ====
 
 Contexts: Client -> Hub, Client -> Hub -> Client, Client -> Client, Hub -> Client
+
+State: Both
 
 General purpose fail command.
 Implementations may use this command to signify files that are not available.
@@ -659,6 +705,8 @@ Hub softwares currently known to support this command: Verlihub
 ====
 
 Contexts: Client -> Hub -> Client
+
+State: Connected
 
 The former is sent by active clients and the latter for passive clients.
 The IP is the client's own IP address and the port is an open UDP port that accept incoming UDP traffic.
@@ -722,6 +770,8 @@ Passive search:
 
 Contexts: Client -> Hub -> Client, Client -> Client
 
+State: Connected
+
 Sent by a client when a match to a search is found.
 
 If the *$Search* was a passive one, the *$SR* is returned via the hub TCP connection.
@@ -775,6 +825,8 @@ Passive result example:
 ====
 
 Contexts: Client -> Hub -> Client
+
+State: Both
 
 This command is part of the client-hub handshake and during login, and is sent after the client receive *$Hello* with their own nick.
 Client resend this on any change.
@@ -892,6 +944,8 @@ Note that the example uses "0x31" for signaling the flag as "Normal", for ease o
 
 Contexts: Client -> Hub -> Client
 
+State: Connected
+
 Request general client information.
 
 *_sender_nick* is this sending client's nick.
@@ -916,6 +970,8 @@ Example:
 
 Contexts: Hub -> Client
 
+State: Both
+
 When a new user logs in, the hub will send this command to the new user to inform them that they have been accepted for hub entry.
 
 ==== $Version
@@ -925,6 +981,8 @@ When a new user logs in, the hub will send this command to the new user to infor
 ====
 
 Contexts: Client -> Hub
+
+State: Handshake
 
 Sent by clients to the hub after *$Hello* is received to denote the version used for the client.
 This command is nowadays not used to denote the client's version but was used frequently by the original Neo-Modus Direct Connect (NMDC) client.
@@ -947,6 +1005,8 @@ Common example:
 
 Contexts: Hub -> Client
 
+State: Both
+
 The name of the hub that should be displayed by clients to users.
 The name is sometimes interpreted as the "topic" (current discussion topic or general theme of the hub), in cases where *$HubTopic* does not exist.
 The hub could send different names to different users, as well as the ability for multiple hubs (that are inherently separated) to have the same name, so the client should not use the hub name as a unique identifier.
@@ -959,6 +1019,8 @@ The hub could send different names to different users, as well as the ability fo
 
 Contexts: Client -> Hub
 
+State: Both
+
 Request that the hub send the nick names of all users that are connected.
 
 ==== $NickList
@@ -968,6 +1030,8 @@ Request that the hub send the nick names of all users that are connected.
 ====
 
 Contexts: Hub -> Client
+
+State: Both
 
 Providing the full "+++$$+++" delimited listing of users, including bots and operators.
 
@@ -984,6 +1048,8 @@ Example:
 ====
 
 Contexts: Hub -> Client
+
+State: Both
 
 Providing the "+++$$+++" delimited listing of operators.
 This is a subset of the users provided in *$NickList*.
@@ -1012,6 +1078,8 @@ Example:
 
 Contexts: Client -> Hub -> Client
 
+State: Connected
+
 Requests that the hub kicks a user (terminates the connection to the user).
 The hub will validate that the issuing user actually have permission to kick the other user.
 The message does not specify a reason to the kick; hubs may decide instead to send a default "you have been kicked" message.
@@ -1027,6 +1095,8 @@ Many clients that issue the *$Kick* command will precede the message with a mess
 
 Contexts: Client -> Hub -> Client
 
+State: Connected
+
 Requests that the hub kicks a user (terminates the connection to the user), but no message will be sent to the victim client.
 All other information is similar to *$Kick*.
 
@@ -1035,6 +1105,10 @@ All other information is similar to *$Kick*.
 ====
  $OpForceMove $Who:_victim$Where:_address$Msg:_reason|
 ====
+
+Contexts: Client -> Hub
+
+State: Connected
 
 A request made by privileged users to redirect a user from the hub.
 The message should be sent to the offending user in a main chat message or in a *$To:* message.
@@ -1057,6 +1131,10 @@ Example:
  $ForceMove _address|
 ====
 
+Contexts: Hub -> Client
+
+State: Both
+
 Informs the user that it should close its connection and instead connect to the address specified.
 Many implementations will send *$ForceMove* followed by a main chat message or a *$To:* message.
 
@@ -1077,6 +1155,8 @@ Example:
 
 Contexts: Hub -> Client
 
+State: Connected
+
 Inform users in a hub that *_nick* has disconnected from the hub.
 If a user desire to disconnect from a hub, the client should simply terminate the connection and not send *$Quit*.
 
@@ -1094,6 +1174,8 @@ Example:
 
 Contexts: Client -> Client
 
+State: Handshake
+
 Inform nickname of the user in a client to client connection.
 
 Example:
@@ -1109,6 +1191,8 @@ Example:
 ====
 
 Contexts: Hub -> Client, Client -> Client
+
+State: Handshake
 
 This is a mechanism to request "certification" for verification.
 The lock is a command that added by NMDC to keep other clients (such as DC++) from being able to use NMDC hubs.
@@ -1149,6 +1233,8 @@ See *$Supports* for the use of "EXTENDED".
 
 Contexts: Client -> Hub, Client -> Client
 
+State: Handshake
+
 The key is given as a response for a *$Lock* command, as calculated by the following algorithm.
 
 The key has exactly as many characters as the lock.
@@ -1176,7 +1262,7 @@ Each character with this value must be substituted with the string "/%DCN000%/",
 The resulting string is the key to be sent to the server.
 
 If your programming language of choice doesn't have "xor" or "shift" operations on characters, convert them to integers.
-If it doesn't have a bit "shift" at all, then "x << y = x*(2y) and x >> y = x/(2y)" for all integers x and y (** is the exponent operation or "to the power of").
+If it doesn't have a bit "shift" at all, then "x << y = x*(2+++**+++y) and x >> y = x/(2+++**+++y)" for all integers x and y (** is the exponent operation or "to the power of").
 Be sure to use unsigned values everywhere and do not do sign extension.
 Shift operations always lose the high or low bit (they are not roll operations).
 The (&) - and, and (|) - or operations are all logical, not boolean (eg. 6 & 13 = 4, not 1).
@@ -1200,6 +1286,10 @@ Note that this (and every other) example uses "011010110110010101111001" as key,
  $MultiConnectToMe _remote_nick _sender_ip:_sender_port|
 ====
 
+Contexts: Client -> Hub
+
+State: Connected
+
 This command is a client side command to take advantage of hub linking feature in the NeoModus Direct Connect Hub software.
 When a local client sends *$MultiConnectToMe* to the hub, it is forwarded on to every hub which is linked to by UDP, as in the *$Search* Hub-Hub protocol command.
 
@@ -1220,6 +1310,10 @@ Example:
  $MultiSearch _ip:_port _search_string|
 ====
 
+Contexts: Client -> Hub
+
+State: Connected
+
 This command is a client side command to take advantage of hub linking feature in the NeoModus Direct Connect Hub software.
 When a local client sends *$MultiSearch* to the hub, it is forwarded on to every hub which is linked to by UDP, as in the *$Search* Hub-Hub protocol command.
 
@@ -1236,6 +1330,8 @@ For syntax on the parameters, see *$Search*.
 ====
 
 Contexts: Hub -> Client
+
+State: Both
 
 Providing the "+++$$+++" delimited listing of bots.
 This is a subset of the users provided in *$NickList*.
@@ -1259,6 +1355,8 @@ Example:
 
 Contexts: Client -> Client
 
+State: Connected
+
 This is a port of the ADC approach of signifying the request.
 *_start_pos* counts zero "0" as the first byte.
 *_bytes* may be set to "-1" to indicate that the sending client should fill it in with the number of bytes needed to complete the file from *_start_pos*.
@@ -1281,6 +1379,8 @@ Support for *ADCGet* imply support for both *$ADCGET* and *$ADCSND*.
 
 Contexts: Client -> Client
 
+State: Connected
+
 This is used as a way to specify that the file should be sent.
 The uploader should proceed to stream the amount of bytes requested previously.
 
@@ -1298,6 +1398,8 @@ Support for *ADCGet* imply support for both *$ADCSND* and *$ADCGET*.
 ====
 
 Contexts: Client -> Hub, Hub -> Client
+
+State: Both
 
 A client may request IP address information about clients.
 The hub will respond with a command with the same name, but with different parameter data.
@@ -1318,6 +1420,8 @@ Example:
 ====
 
 Contexts: Hub -> Client
+
+State: Both
 
 This is similar to the other *$UserIP* command, except that there is no request.
 The hub will, if the client signals support for *UserIP2*, send all users upon login.
@@ -1344,6 +1448,8 @@ Example:
 
 Contexts: Client -> Hub
 
+State: Handshake
+
 Bot description can be any string, usually information regarding, and address of, the hublist.
 
 Add *BotINFO* to the *$Supports* to indicate support for this.
@@ -1355,6 +1461,8 @@ Add *BotINFO* to the *$Supports* to indicate support for this.
 ====
 
 Contexts: Hub -> Pinger
+
+State: Handshake
 
 Hub name, address and description are the items which will be shown in the hublist (some hubs have multiple addresses and this helps to get primary address).
 Description changes often on some hubs so this helps with updating it.
@@ -1384,6 +1492,8 @@ Add *HubINFO* to the *$Supports* to indicate support for this.
 
 Contexts: Hub -> Client
 
+State: Both
+
 The hub topic, be it current discussion topic or general theme of the hub, which allow users to quickly see what the discussion and file sharing themes are.
 Hub pingers frequently use this message for hub related information.
 
@@ -1397,6 +1507,8 @@ Add *HubTopic* to the *$Supports* to indicate support for this.
 ====
 
 Contexts: Client -> Hub, Hub -> Client, Client -> Client
+
+State: Handshake
 
 This command is used to negotiate and notify about protocol extensions.
 
@@ -1430,6 +1542,8 @@ See corresponding command/extension for description.
 
 Contexts: Hub -> Client
 
+State: Unknown
+
 This command is used to negotiate and notify about protocol extensions, similar to the more popular *$Supports*.
 Its content is unknown as of date.
 
@@ -1440,6 +1554,8 @@ Its content is unknown as of date.
 ====
 
 Contexts: Client -> Hub, Hub -> Client
+
+State: Both
 
 This command is designed to replace the static *$MyINFO*.
 This command consist of separate smaller parts which all have a 1-byte identifier and are separated by a dollar sign ($).
@@ -1543,6 +1659,8 @@ The hub will always have the last the say in forwarding a PM or not.
 
 Contexts: Client -> Hub, Hub -> Client
 
+State: Connected
+
 This is a private-message to a single user that should be displayed as an ordinary chat-message.
 
 Add *MCTo* to the *$Supports* to indicate support for this.
@@ -1570,6 +1688,8 @@ Examples:
 
 Contexts: Client -> Hub
 
+State: Connected
+
 This allow a client to change the nick without logging out and logging back in.
 
 *_old_nick* is the old user nick.
@@ -1593,6 +1713,8 @@ If the user is an operator, *$OpList* will be updated appropriately as well.
 
 Contexts: Hub -> Client
 
+State: Unknown
+
 This validates that the hub has acknowledged the change of nick during runtime that was initiated by *$NickChange*.
 
 *_new_nick* is the new user nick.
@@ -1600,6 +1722,10 @@ This validates that the hub has acknowledged the change of nick during runtime t
 Add *ClientNick* to the *$Supports* to indicate support for this.
 
 ==== FeaturedNetworks
+
+Contexts: Hub -> Client
+
+State: Unknown
 
 *$FeaturedNetworks* is a protocol extension of the APN MultiHubChatsystem to identify the different hubs and other entry points (IRC, Telnet) etc.
 It was primarily created to aid APN developers and to allow a better integration of multi hub chat systems.
@@ -1627,7 +1753,7 @@ If implemented, this command could be sent from one of the entry point hubs aswe
 The prefixes are to be defined by the network administrator.
 In the biggest running instance of the network however, the following prefixes are used by several MHC plugins for the different entry points:
 
-* APx - Hub x (DC, where x is Â¹,Â³ or Â²)
+* APx - Hub x (DC, where x is ¹,³ or ²)
 * APt - Telnet Access (Telnet Chat Plugin)
 * IRC - IRC Access (IRC plugin)
 * APs - Shoutcast (Shoutcast Announcer Plugin)
@@ -1641,6 +1767,8 @@ In the biggest running instance of the network however, the following prefixes a
 ====
 
 Contexts: Hub -> Client
+
+State: Both
 
 This command's intention is to compress (with ZLib) data to decrease bandwidth use.
 The blob uncompressed is one or more commands, e.g. a *$Search* followed by a *$MyINFO*.
@@ -1662,6 +1790,10 @@ The command adds an escaping sequence:
  $ZOn|_blob
 ====
 
+Contexts: Hub -> Client
+
+State: Both
+
 This command's intention is to compress (with ZLib) data to decrease bandwidth use.
 The blob uncompressed is one or more commands, e.g. a *$Search* followed by a *$MyINFO*.
 
@@ -1678,6 +1810,10 @@ The command adds no escaping.
 ====
  $GetZBlock _start _bytes _file_name|
 ====
+
+Contexts: Client -> Client
+
+State: Connected
 
 *_start* is the 0-based (yes, 0-based, not like get that's 1-based) starting index of the file used.
 
@@ -1703,6 +1839,10 @@ Support of *$GetZBlock* also implies support for *$UGetZBlock*.
  $UGetBlock _start _bytes _file_name|
 ====
 
+Contexts: Client -> Client
+
+State: Connected
+
 This is the same command as *$GetZBlock* except this command is uncompressed and the filename is UTF-8 encoded.
 
 The filename is encoded as UTF-8, which allows filenames to use characters that are not in the system's encoding.
@@ -1710,9 +1850,17 @@ The filename is encoded as UTF-8, which allows filenames to use characters that 
 
 ==== $UGetZBlock
 
+Contexts: Client -> Client
+
+State: Connected
+
 This is the same as *$UGetBlock* except that the stream is compressed using ZLib.
 
 ==== $GetTestZBlock
+
+Contexts: Client -> Client
+
+State: Connected
 
 This command is deprecated and was a test command during the development of *$GetZBlock*.
 Implementations should not use this command.
@@ -1723,6 +1871,10 @@ Implementations should not use this command.
  $Sending _diff|
 ====
 
+Contexts: Client -> Client
+
+State: Connected
+
 Diff is the difference between the end byte and start byte.
 If the requested bytes was *-1* then diff should be omitted.
 
@@ -1732,11 +1884,19 @@ The start and end byte are 0-based; the first byte of a file is assumed to be th
 
 ==== $ClientID
 
+Contexts: Unknown
+
+State: Unknown
+
 @TODO
 
 Add *ClientID* to the *$Supports* to indicate support for this.
 
 ==== $GetCID
+
+Contexts: Unknown
+
+State: Unknown
 
 @TODO
 
@@ -1747,6 +1907,10 @@ Add *ClientID* to the *$Supports* to indicate support for this.
 ====
  $UserCommand _type _context _details|
 ====
+
+Contexts: Hub -> Client
+
+State: Connected
 
 Add *UserCommand* to the *$Supports* to indicate support for this.
 
@@ -1935,6 +2099,8 @@ Add *Minislots* to the *$Supports* to indicate support for this.
 
 Contexts: Client -> Client
 
+State: Connected
+
 Supporting this means supporting the upload of TTH leaf data.
 Instead of transfering the file itself, the TTH data of all leaves is transferred in binary.
 The size transferred back is the number of bytes of leaf data, from this and the file size the receiving client can calculate which level (tree depth) the sending client is offering.
@@ -2031,6 +2197,8 @@ Clients known to support this extension: FearDC
 
 Contexts: Client -> Client
 
+State: Connected
+
 Supporting this means that ZLib compressed *$ADCGET* transfers are supported.
 
 Add *ZLIG* to the *$Supports* to indicate support for this.
@@ -2039,6 +2207,8 @@ Add *ZLIG* to the *$Supports* to indicate support for this.
 ==== ACTM
 
 Contexts: Client -> Hub -> Client
+
+State: Connected
 
 ====
  $CTM _nick$_port$_id|
@@ -2105,6 +2275,8 @@ Add *NoGetINFO* to the *$Supports* to indicate support for this.
 
 ==== BZList
 
+Contexts: Client -> Client
+
 Signals support for BZip2 compressed file list instead of the Huffman encoded list that NMDC pioneered.
 The compressed file list is available for download under the name "MyList.bz2" instead of "MyList.DcLst" and "files.xml.bz2" instead of "files.xml".
 
@@ -2112,6 +2284,10 @@ Add *BZList* to the *$Supports* to indicate support for this.
 
 
 ==== CHUNK
+
+Contexts: Client -> Client
+
+State: Connected
 
 This is a protocol extension by Valknut that allows retrieval of sections of a file through a modified *$Get* syntax.
 The syntax is:
@@ -2138,6 +2314,8 @@ Hubs known to support this extension: Verlihub
 
 ==== Feed
 
+Contexts: Unknown
+
 This feature offers additional protocol commands notice.
 Feature allows you to track all the actions of the individual or all users benefit from logging these actions, and notify operators of the hub acts committed by a newly created chat room.
 
@@ -2147,6 +2325,8 @@ ToDo: Need more information on this one.
 ==== SaltPass
 
 Contexts: Client -> Hub -> Client
+
+State: Handshake
 
 ====
  $GetPass _encoded_data|
@@ -2190,6 +2370,8 @@ Clients known to support this extension: BDC++, FearDC
 
 Contexts: Client -> Hub -> Client
 
+State: Connected
+
 This feature is used to indicate IPv4 support when a client is connecting from a IPv6 address.
 
 The hub should send a *$ConnectToMe* to the client, to indicate a download from the hub.
@@ -2205,6 +2387,8 @@ Add *IPv4* to the *$Supports* to indicate support for this.
 ==== IPv6
 
 Contexts: Client -> Hub -> Client
+
+State: Connected
 
 This feature is used to indicate IPv6 support.
 
@@ -2234,6 +2418,8 @@ I.e., if a passive search request is sent with a IPv4 address, that search reque
 
 Contexts: Client -> Hub -> Client
 
+State: Connected
+
 This feature is used to indicate support for https://en.wikipedia.org/wiki/Transport_Layer_Security[TLS-encrypted] client-client connections.
 This feature can be used in conjunction with *NAT* feature specified below.
 
@@ -2255,6 +2441,8 @@ Clients known to support this extension: FearDC
 ==== NAT
 
 Contexts: Client -> Hub -> Client
+
+State: Connected
 
 This feature is used to indicate support for https://en.wikipedia.org/wiki/NAT_traversal[NAT-traversal] in passive client-client connections.
 This feature can be used in conjunction with *TLS* feature specified above.
@@ -2279,6 +2467,8 @@ Clients known to support this extension: FearDC
 ==== NATIP6
 
 Contexts: Client -> Hub -> Client, Client -> Hub
+
+State: Connected
 
 This feature is used to connect two passive users over IPv6, also when the hub connection itself uses IPv4.
 It works like the *NAT* feature specified above, with the addition that the hub proves the IPv6 address of each user before giving it to others.
@@ -2330,7 +2520,9 @@ Clients known to support this extension: FearDC
 
 ==== PortTest
 
-Contexts: Client -> Hub -> Client
+Contexts: Client -> Hub, Hub -> Client
+
+State: Connected
 
 This feature is used by a client to find out if its ports can be reached from outside, and how others see its address.
 Many hubs do not send *$UserIP* to users, so this does not depend on it.
@@ -2344,7 +2536,10 @@ The client sends its TCP, TLS and UDP port:
  $PortTest 412 413 414|
 ====
 
-The hub answers with the address it sees, tries to connect to both TCP ports, sends a UDP packet to the UDP port and tells the result:
+Each port is a number from 1 to 65535, the hub disconnects a client that sends anything else.
+A client without a TLS port sends its TCP port in its place.
+
+The hub answers with the address it sees, tries to connect to both TCP ports, sends a UDP packet to the UDP port and tells the result, in the order TCP port, TLS port, UDP port:
 
 ====
  $PortTest ip 203.0.113.2|
@@ -2376,9 +2571,11 @@ Clients known to support this extension: FearDC
 
 ==== FDCX
 
-Contexts: Client -> Hub -> Client, Client -> Client
+Contexts: Client -> Hub -> Client, Hub -> Client, Client -> Client
 
-This feature is used to tell other users the address of a FDCX wallet, so they can send coins to it, for example a tip.
+State: Both
+
+This feature is used to tell other users the address of a https://feardc.net/[FDCX wallet], so they can send coins to it, for example a tip.
 Only users who state the flag get addresses, other clients never see them.
 
 Add *FDCX* to the *$Supports* to indicate support for this.
@@ -2397,6 +2594,7 @@ The address is a bech32 or bech32m address with prefix *fdcx1* on mainnet, *tfdc
 The keyprint is *SHA256/* and the Base32 of the SHA-256 digest of the DER certificate the client uses for TLS on client to client connections, 52 characters without padding, in upper case.
 An address always comes with its keyprint.
 The hub checks the checksum and the form of the keyprint and disconnects a client that sends anything else.
+A hub may pass on addresses of one network only, for example mainnet; it then tells the user in main chat that the address is not passed on, keeps the connection and treats it like no address.
 The client can send it before its login ends, the hub keeps it and passes it on when user is in the list.
 
 The hub adds the nick of the sender itself, so nobody can send an address for another user, and sends it to every user with this flag, the sender too.
@@ -2430,18 +2628,18 @@ Nothing after the command name means the hub has no address any more, a hub with
 A client uses the address only when it is of the network the client uses itself.
 The hub sends the address on its own connection, so a client trusts it as much as that connection: through a proxy without TLS or without a checked hub certificate it can be changed on the way, and a client should warn its user before coins are sent.
 
-When a payment to the address of the hub went out and is at least the amount the hub named, the client of the payer can send its transaction id, 64 lower case hex characters, once for each payment:
+When a payment to the address of the hub went out and is at least the amount the hub named, the client of the payer can send its transaction id after login, 64 lower case hex characters, once for each payment:
 
 ====
  $FDCXT 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef|
 ====
 
 The payment names its payer in the data of an OP_RETURN output: *feardc:* and the first 16 bytes of the SHA-256 digest over the hub name, a zero byte and the nick of the payer.
-The hub name is the part of *$HubName* in its first 1024 bytes before the first space, dash and space, where the topic starts, and both name and nick are the bytes the hub sends, so the encoding of a client plays no part.
+The hub name is the part of *$HubName* in its first 1024 bytes before the first space, dash and space, where the topic starts; when *$HubName* starts with space, dash and space, all of those 1024 bytes are the name; and both name and nick are the bytes the hub sends, so the encoding of a client plays no part.
 Only the payer can put this data into the payment, so nobody can claim the payment of another user.
 
-The hub checks the payment itself, for example with an FDCX explorer, and asks again while it is not in a block yet.
-It thanks in main chat only for a confirmed payment that pays at least the named amount to the address of the hub, names the nick that sent the command, and is not older than an hour, each payment once.
+The hub checks the payment itself, for example with an FDCX explorer, and asks again until a few blocks are on top of it, and gives up after some minutes.
+It thanks in main chat only for a payment with these blocks on top that pays at least the named amount to the address of the hub, names the nick that sent the command, and is not older than an hour, each payment once.
 Otherwise it tells the payer why the tip is not announced.
 A hub that did not state the flag treats the command as unknown, like *$FDCX*, and may limit how often a user sends it.
 
@@ -2462,7 +2660,7 @@ The keyprint protects against anyone between the two clients, not against the hu
 When the connection to the hub itself can be changed on the way, for example a connection through a proxy without TLS or without a checked hub certificate, address and keyprint can be changed together, so a client should warn its user before coins go to a client it has not seen before.
 
 When two clients can not connect to each other, for example both are passive, they meet at the FDCX relay instead.
-The client that checks makes a random token of 32 lowercase hex characters and sends it to the other user through the hub, the hub adds the nick of the sender and passes it on only to a user with this flag:
+The client that checks makes a random token of 32 lowercase hex characters and sends it after login to the other user through the hub, the hub adds the nick of the sender and passes it on only to a user with this flag:
 
 ====
  $FDCXR peter 0123456789abcdef0123456789abcdef|
@@ -2502,6 +2700,8 @@ Clients known to support this extension: FearDC
 ==== CCPM
 
 Contexts: Client -> Hub -> Client, Client -> Client
+
+State: Connected
 
 This feature is used for private chat directly between two clients, like the *CCPM* extension of ADC.
 Messages do not go through the hub, the hub only allows or refuses each channel, by the same rules as private messages through the hub.
@@ -2645,6 +2845,8 @@ Clients known to support this extension: FearDC
 
 Contexts: Client -> Hub -> Client, Hub -> Client, Client -> Client
 
+State: Both
+
 This feature is used to show a picture of each user and of the hub itself next to their names, like messengers do.
 The hub passes only the hash of the picture of a user, the picture itself goes between clients.
 Only users who state the flag get avatars, other clients never see them.
@@ -2724,6 +2926,8 @@ Add *DHT0* to the *$Supports* to indicate support for this.
 ==== Queue position
 
 Contexts: Client -> Client
+
+State: Connected
 
 ====
  $MaxedOut _queue_position|
@@ -2993,6 +3197,10 @@ Clients known to support this extension: FearDC
 
 
 ==== QuickList
+
+Contexts: Client -> Hub, Hub -> Client
+
+State: Handshake
 
 The terms NDC and NHUB are used to denote a client or hub not featuring *QuickList* and QDC and QHUB for those that do.
 The term DC is used when the type is not yet established or of no importance.
